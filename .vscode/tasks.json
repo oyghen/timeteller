@@ -2,14 +2,37 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "pre-commit all",
-            "type": "shell",
-            "command": "uv run pre-commit run --all-files",
+            "label": "Install Workspace Dependencies",
+            "type": "process",
+            "command": "uv",
+            "args": [
+                "sync",
+                "--dev",
+                "--all-packages"
+            ],
+            "inAgents": true,
+            "runOptions": {
+                "runOn": "worktreeCreated"
+            },
             "problemMatcher": []
         },
         {
-            "label": "pytest",
-            "type": "shell",
+            "label": "Run All Pre-Commit Checks",
+            "type": "process",
+            "command": "uv",
+            "args": [
+                "run",
+                "--no-sync",
+                "pre-commit",
+                "run",
+                "--all-files"
+            ],
+            "inAgents": true,
+            "problemMatcher": []
+        },
+        {
+            "label": "Run Pytest",
+            "type": "process",
             "command": "uv",
             "args": [
                 "run",
@@ -20,6 +43,19 @@
                 "--ignore=user",
                 "--ignore=version.py"
             ],
+            "group": "test",
+            "inAgents": true,
+            "problemMatcher": []
+        },
+        {
+            "label": "Run Code Quality Checks",
+            "dependsOn": [
+                "Install Workspace Dependencies",
+                "Run All Pre-Commit Checks",
+                "Run Pytest"
+            ],
+            "dependsOrder": "sequence",
+            "inAgents": true,
             "problemMatcher": []
         }
     ]
