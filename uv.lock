@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.11"
 
 [manifest]
@@ -430,7 +430,7 @@ wheels = [
 
 [[package]]
 name = "timeteller"
-version = "1.0.0"
+version = "1.1.0"
 source = { editable = "packages/timeteller" }
 
 [package.optional-dependencies]
@@ -450,7 +450,7 @@ provides-extras = ["plus"]
 
 [[package]]
 name = "timeteller-cli"
-version = "1.0.0"
+version = "1.1.0"
 source = { editable = "packages/timeteller-cli" }
 dependencies = [
     { name = "timeteller", extra = ["plus"] },
@@ -465,7 +465,7 @@ requires-dist = [
 
 [[package]]
 name = "timeteller-workspace"
-version = "1.0.0"
+version = "1.1.0"
 source = { virtual = "." }
 
 [package.dev-dependencies]
