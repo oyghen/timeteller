@@ -1,12 +1,11 @@
 [project]
 name = "timeteller-cli"
 version = "1.0.0"
-description = ""
+description = "Command-line interface for the timeteller date and time library"
 readme = "README.md"
-authors = [
-    { name = "oyghen", email = "241412495+oyghen@users.noreply.github.com" }
-]
 requires-python = ">=3.11"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
 dependencies = [
     "timeteller[plus]==1.0.0",
     "typer>=0.24.1",

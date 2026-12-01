@@ -1,6 +1,7 @@
 [project]
 name = "timeteller-workspace"
 version = "1.0.0"
+description = "Workspace for the timeteller library and CLI"
 requires-python = ">=3.11"
 dependencies = []
 

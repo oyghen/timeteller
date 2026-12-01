@@ -1,13 +1,22 @@
 [project]
 name = "timeteller"
 version = "1.0.0"
-description = ""
+description = "A date and time library for parsing, formatting, and calculations"
 readme = "README.md"
-authors = [
-    { name = "oyghen", email = "241412495+oyghen@users.noreply.github.com" }
-]
 requires-python = ">=3.11"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
 dependencies = []
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
 
 [project.optional-dependencies]
 plus = [
