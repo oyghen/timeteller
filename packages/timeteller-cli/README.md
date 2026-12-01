@@ -9,14 +9,58 @@
 
 </div>
 
-```shell
+Command-line interface for the
+[`timeteller`](https://pypi.org/project/timeteller/) date and time library.
+
+## Installation
+
+Install as a command-line tool with [uv](https://docs.astral.sh/uv/):
+
+```console
 uv tool install timeteller-cli
 ```
 
-The `offset` command accepts fractional time-unit values:
+Or install into the active Python environment:
 
-```shell
+```console
+python -m pip install timeteller-cli
+```
+
+Requires Python 3.11 or newer. The library and its `plus` extra are installed
+automatically.
+
+## Usage
+
+Show a duration summary between two dates or times:
+
+```console
+timeteller duration 2024-01-01 2024-01-03
+```
+
+Calculate the difference in complete time units:
+
+```console
+timeteller datesub 2024-01-01 2024-02-01 --unit months
+```
+
+Add or subtract time units from a date/time. Fractional values are supported:
+
+```console
 timeteller offset 2024-01-01T12:00:00 add 5.5 hours
 ```
 
-This adds 5 hours and 30 minutes, producing `2024-01-01T17:30:00`.
+The example offsets the input by 5 hours and 30 minutes. For `duration` and
+`datesub`, the end value is optional; when omitted, it defaults to today for a
+date input or now for a date/time input. These commands accept `YYYY-MM-DD` or
+`YYYY-MM-DDTHH:MM:SS` values. `offset` also accepts `today` and `now`.
+
+See all options with:
+
+```console
+timeteller --help
+```
+
+## License
+
+The CLI code is licensed under BSD 3-Clause. See the
+[license file](../../LICENSE).
