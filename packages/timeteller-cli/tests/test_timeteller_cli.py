@@ -21,11 +21,11 @@ def test_lib_name():
     assert timeteller.__name__ == "timeteller"
 
 
-def test_version_command_prints_library_version():
+def test_version_command_prints_library_name_and_version():
     result = CliRunner().invoke(app, ["--version"])
 
     assert result.exit_code == 0
-    assert result.stdout.strip() == timeteller.__version__
+    assert result.stdout.strip() == f"{timeteller.__name__} {timeteller.__version__}"
 
 
 def test_no_command_prints_help():

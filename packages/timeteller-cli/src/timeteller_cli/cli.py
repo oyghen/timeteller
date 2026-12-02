@@ -41,7 +41,7 @@ def main(
     ] = False,
 ) -> None:
     if version:
-        typer.echo(tt.__version__)
+        typer.echo(f"{tt.__name__} {tt.__version__}")
         raise typer.Exit()
 
 
