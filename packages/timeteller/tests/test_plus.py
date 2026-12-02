@@ -1,6 +1,7 @@
 import datetime as dt
 import logging
 import time
+import zoneinfo
 from collections.abc import Callable
 from dataclasses import FrozenInstanceError
 
@@ -479,6 +480,12 @@ class TestDuration:
 
 
 class TestStopwatch:
+    def test_exit_before_start_raises_runtime_error(self):
+        stopwatch = tt.plus.Stopwatch()
+
+        with pytest.raises(RuntimeError, match="has not been started"):
+            stopwatch.__exit__(None, None, None)
+
     def test_immutability(self):
         with tt.plus.Stopwatch("immutability test") as sw:
             time.sleep(0.01)
@@ -786,6 +793,52 @@ class TestExtendedDateTimeParsing:
     )
     def test_extended_parse(self, value: str, expected: dt.datetime):
         assert tt.plus.parse(value) == expected
+
+
+def test_datesub_rejects_sql_injection_input():
+    with pytest.raises(ValueError, match="invalid choice"):
+        tt.plus.datesub("days'; SELECT 1; --", "2024-01-01", "2024-01-02")
+
+
+def test_compact_duration_rounds_fractional_seconds_consistently():
+    duration = tt.plus.Duration(
+        dt.datetime(2024, 1, 1, 0, 0, 0),
+        dt.datetime(2024, 1, 1, 0, 0, 59, 600000),
+    )
+    assert duration.as_compact_days() == "59.6s"
+
+
+def test_compact_duration_preserves_fractional_seconds():
+    duration = tt.plus.Duration(
+        dt.datetime(2024, 1, 1, 0, 0, 0),
+        dt.datetime(2024, 1, 1, 0, 0, 59, 800000),
+    )
+    assert duration.as_compact_days() == "59.8s"
+
+
+@pytest.mark.parametrize(
+    "start, end, expected",
+    [
+        (
+            dt.datetime(2024, 3, 9, 12, tzinfo=zoneinfo.ZoneInfo("America/New_York")),
+            dt.datetime(2024, 3, 10, 12, tzinfo=zoneinfo.ZoneInfo("America/New_York")),
+            82_800,
+        ),
+        (
+            dt.datetime(2024, 11, 2, 12, tzinfo=zoneinfo.ZoneInfo("America/New_York")),
+            dt.datetime(2024, 11, 3, 12, tzinfo=zoneinfo.ZoneInfo("America/New_York")),
+            90_000,
+        ),
+    ],
+)
+def test_duration_uses_elapsed_seconds_across_dst(start, end, expected):
+    assert tt.plus.Duration(start, end).total_seconds == expected
+
+
+def test_stopwatch_raises_before_completion():
+    stopwatch = tt.plus.Stopwatch()
+    with pytest.raises(RuntimeError, match="has not been stopped"):
+        _ = stopwatch.duration
 
 
 class TestOffset:

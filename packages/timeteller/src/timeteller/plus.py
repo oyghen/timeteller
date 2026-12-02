@@ -16,6 +16,60 @@ from timeteller.core import DateTimeLike
 
 logger = logging.getLogger(__name__)
 
+VALID_DATE_PARTS: frozenset[str] = frozenset(
+    {
+        "millennium",
+        "millennia",
+        "century",
+        "centuries",
+        "decade",
+        "decades",
+        "dec",
+        "decs",
+        "year",
+        "years",
+        "y",
+        "yr",
+        "yrs",
+        "quarter",
+        "quarters",
+        "qtr",
+        "month",
+        "months",
+        "mon",
+        "mons",
+        "week",
+        "weeks",
+        "w",
+        "wks",
+        "day",
+        "days",
+        "d",
+        "dayofmonth",
+        "hour",
+        "hours",
+        "h",
+        "hr",
+        "hrs",
+        "minute",
+        "minutes",
+        "m",
+        "min",
+        "mins",
+        "second",
+        "seconds",
+        "s",
+        "sec",
+        "secs",
+        "millisecond",
+        "milliseconds",
+        "ms",
+        "microsecond",
+        "microseconds",
+        "us",
+    }
+)
+
 
 @dataclass(frozen=True, slots=True)
 class Duration:
@@ -96,6 +150,14 @@ class Duration:
     @property
     def total_seconds(self) -> float:
         """Return the total duration in seconds."""
+        start_is_aware = self.start_dt.utcoffset() is not None
+        end_is_aware = self.end_dt.utcoffset() is not None
+        if start_is_aware != end_is_aware:
+            raise TypeError("cannot mix naive and timezone-aware datetimes")
+        if start_is_aware:
+            start_dt = self.start_dt.astimezone(dt.UTC)
+            end_dt = self.end_dt.astimezone(dt.UTC)
+            return (end_dt - start_dt).total_seconds()
         return (self.end_dt - self.start_dt).total_seconds()
 
     @property
@@ -193,8 +255,9 @@ class Duration:
         >>> duration.as_compact_days()
         '373d 1h 1m 1s'
         """
-        total = int(round(self.total_seconds))
-        minutes, _ = divmod(total, 60)
+        total_microseconds = int(round(self.total_seconds * 1_000_000))
+        seconds, microseconds = divmod(total_microseconds, 1_000_000)
+        minutes, seconds = divmod(seconds, 60)
         hours, minutes = divmod(minutes, 60)
         days, hours = divmod(hours, 24)
 
@@ -207,9 +270,12 @@ class Duration:
         if minutes:
             parts.append(f"{minutes}m")
 
-        seconds_part = self._get_seconds_part(len(parts))
-        if seconds_part:
-            parts.append(seconds_part)
+        if seconds or microseconds:
+            if microseconds:
+                seconds_text = f"{seconds}.{microseconds:06d}".rstrip("0").rstrip(".")
+            else:
+                seconds_text = str(seconds)
+            parts.append(f"{seconds_text}s")
 
         return " ".join(parts)
 
@@ -373,8 +439,8 @@ class Stopwatch(ContextDecorator):
 
     def __init__(self, label: str | None = None) -> None:
         self._label: str | None = label
-        self._start: dt.datetime = None
-        self._duration: Duration = None
+        self._start: dt.datetime | None = None
+        self._duration: Duration | None = None
 
     @property
     def label(self) -> str | None:
@@ -394,6 +460,8 @@ class Stopwatch(ContextDecorator):
     @property
     def duration(self) -> Duration:
         """Return the Duration instance."""
+        if self._duration is None:
+            raise RuntimeError("stopwatch has not been stopped")
         return self._duration
 
     def __enter__(self) -> "Stopwatch":
@@ -404,6 +472,9 @@ class Stopwatch(ContextDecorator):
 
     def __exit__(self, exc_type, exc, exc_tb) -> bool:
         """Stop the stopwatch."""
+        if self._start is None:
+            raise RuntimeError("stopwatch has not been started")
+
         end_dt = dt.datetime.now()
         logger.info("stopped %s", tt.core.isoformat(end_dt))
         self._duration = Duration(self._start, end_dt)
@@ -470,9 +541,19 @@ def datesub(
     >>> tt.plus.datesub("days", "2024-07-01", "2024-07-07")
     6
     """
+    if part not in VALID_DATE_PARTS:
+        message = (
+            f"invalid choice {part!r}; "
+            f"expected a value from {sorted(VALID_DATE_PARTS)!r}"
+        )
+        raise ValueError(message)
+
     query = f"SELECT datesub('{part}', ?, ?)"
     parameters = parse(start), parse(end)
-    return duckdb.execute(query, parameters).fetchone()[0]
+    row = duckdb.execute(query, parameters).fetchone()
+    if row is None:
+        raise RuntimeError("DuckDB datesub query returned no result")
+    return int(row[0])
 
 
 def parse(
@@ -483,6 +564,8 @@ def parse(
     try:
         return tt.core.parse(value, formats)
     except ValueError:
+        if not isinstance(value, str):
+            raise
         return parser.parse(value, default=dt.datetime(1900, 1, 1, 0, 0, 0, 0))
 
 
@@ -498,4 +581,7 @@ def offset(reference: DateTimeLike, value: int | float, unit: str) -> dt.datetim
     query = "SELECT ? + CAST(? AS INTERVAL)"
     interval = f"{value} {unit.strip().upper()}"
     parameters = (parse(reference), interval)
-    return duckdb.execute(query, parameters).fetchone()[0]
+    row = duckdb.execute(query, parameters).fetchone()
+    if row is None:
+        raise RuntimeError("DuckDB offset query returned no result")
+    return row[0]

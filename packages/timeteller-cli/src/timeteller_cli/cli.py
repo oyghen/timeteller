@@ -10,7 +10,19 @@ from rich.table import Table
 console = Console()
 app = typer.Typer(add_completion=False, no_args_is_help=True)
 
-FORMATS = [r"%Y-%m-%d", r"%Y-%m-%dT%H:%M:%S"]
+
+def parse_cli_datetime(value: str) -> tuple[dt.datetime, bool]:
+    is_date_fmt = "T" not in value and " " not in value
+    try:
+        return tt.plus.parse(value), is_date_fmt
+    except (TypeError, ValueError) as exc:
+        raise typer.BadParameter(
+            "Date/time must use YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS"
+        ) from exc
+
+
+def default_end(is_date_fmt: bool) -> dt.date | dt.datetime:
+    return dt.date.today() if is_date_fmt else dt.datetime.now()
 
 
 @app.callback(invoke_without_command=True)
@@ -27,14 +39,12 @@ def main(
 @app.command()
 def duration(
     start: Annotated[
-        dt.datetime,
-        typer.Argument(formats=FORMATS, help="Start date/time."),
+        str,
+        typer.Argument(help="Start date/time."),
     ],
     end: Annotated[
-        dt.datetime | None,
-        typer.Argument(
-            formats=FORMATS, help="End date/time.", show_default="today/now"
-        ),
+        str | None,
+        typer.Argument(help="End date/time.", show_default="today/now"),
     ] = None,
 ) -> None:
     """Show duration summary between two dates or times.
@@ -42,13 +52,11 @@ def duration(
     Example:
     $ timeteller duration 1991-02-20
     """
-    start_dt = tt.plus.parse(start)
-    start_iso = tt.core.isoformat(start_dt)
-    is_date_fmt = len(start_iso) == len("YYYY-MM-DD")
+    start_dt, is_date_fmt = parse_cli_datetime(start)
     if end is None:
-        end_dt = dt.date.today() if is_date_fmt else dt.datetime.now()
+        end_dt = default_end(is_date_fmt)
     else:
-        end_dt = tt.plus.parse(end)
+        end_dt, _ = parse_cli_datetime(end)
 
     d = tt.plus.Duration(start_dt, end_dt)
 
@@ -76,14 +84,12 @@ def duration(
 @app.command()
 def datesub(
     start: Annotated[
-        dt.datetime,
-        typer.Argument(formats=FORMATS, help="Start date/time."),
+        str,
+        typer.Argument(help="Start date/time."),
     ],
     end: Annotated[
-        dt.datetime | None,
-        typer.Argument(
-            formats=FORMATS, help="End date/time.", show_default="today/now"
-        ),
+        str | None,
+        typer.Argument(help="End date/time.", show_default="today/now"),
     ] = None,
     unit: str = typer.Option("days", help="Time unit (e.g., decades, years, months)"),
 ) -> None:
@@ -92,15 +98,16 @@ def datesub(
     Example:
     $ timeteller datesub --unit decades 1991-02-20
     """
-    start_dt = tt.plus.parse(start)
-    start_iso = tt.core.isoformat(start_dt)
-    is_date_fmt = len(start_iso) == len("YYYY-MM-DD")
+    start_dt, is_date_fmt = parse_cli_datetime(start)
     if end is None:
-        end_dt = dt.date.today() if is_date_fmt else dt.datetime.now()
+        end_dt = default_end(is_date_fmt)
     else:
-        end_dt = tt.plus.parse(end)
+        end_dt, _ = parse_cli_datetime(end)
 
-    result = tt.plus.datesub(unit, start_dt, end_dt)
+    try:
+        result = tt.plus.datesub(unit, start_dt, end_dt)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc), param_hint="--unit") from exc
 
     gray = "#666666"
     table = Table(header_style=gray, style=gray)

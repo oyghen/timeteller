@@ -745,6 +745,23 @@ class TestRange:
         )
         assert result[-1] == dt.datetime(2023, 1, 1, 2, 0)
 
+    @pytest.mark.parametrize("step", [0, -1, -10])
+    def test_range_rejects_non_positive_steps(self, step: int):
+        with pytest.raises(ValueError, match="greater than zero"):
+            list(tt.core.range("2024-01-01", "2024-01-03", step, "days"))
+
+    @pytest.mark.parametrize("step", [True, 1.5, "1", None])
+    def test_range_rejects_invalid_step_types(self, step: Any):
+        with pytest.raises(TypeError):
+            list(tt.core.range("2024-01-01", "2024-01-03", step, "days"))
+
+    def test_range_never_yields_past_non_aligned_end(self):
+        result = list(tt.core.range("2024-01-01", "2024-01-04", 2, "days"))
+        assert result == [
+            dt.datetime(2024, 1, 1),
+            dt.datetime(2024, 1, 3),
+        ]
+
 
 @pytest.mark.parametrize(
     "seed, expected",

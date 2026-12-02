@@ -57,6 +57,18 @@ STRPTIME_FORMATS: Final[tuple[str, ...]] = (
     "%Y-%m-%dT%H:%M:%S%Z%z",
 )
 
+VALID_OFFSET_UNITS: Final[frozenset[str]] = frozenset(
+    {
+        "weeks",
+        "days",
+        "hours",
+        "minutes",
+        "seconds",
+        "microseconds",
+        "milliseconds",
+    }
+)
+
 
 def parse(
     value: DateTimeLike,
@@ -92,21 +104,15 @@ def parse(
 
     patterns = tuple(formats) if formats is not None else STRPTIME_FORMATS
 
-    def parse_string(val: str, ptrn: str) -> dt.datetime | None:
-        try:
-            return dt.datetime.strptime(val, ptrn)
-        except ValueError:
-            return None
-
     for pattern in patterns:
-        result = parse_string(value, pattern)
-        if result is None and pattern.endswith("%S"):
-            microsecond_pattern = f"{pattern}.%f"
-            result = parse_string(value, microsecond_pattern)
-        if result is None:
-            # error is expected - try next pattern
-            continue
-        return result
+        candidates = (
+            (pattern, f"{pattern}.%f") if pattern.endswith("%S") else (pattern,)
+        )
+        for candidate in candidates:
+            try:
+                return dt.datetime.strptime(value, candidate)
+            except ValueError:
+                continue
 
     raise ValueError(f"unable to parse {value=!r}")
 
@@ -175,17 +181,10 @@ def offset(reference: DateTimeLike, value: int | float, unit: str) -> dt.datetim
     if isinstance(value, float) and not math.isfinite(value):
         raise ValueError("offset value must be finite")
 
-    valid_units = {
-        "weeks",
-        "days",
-        "hours",
-        "minutes",
-        "seconds",
-        "microseconds",
-        "milliseconds",
-    }
-    if unit not in valid_units:
-        message = f"invalid choice {unit!r}; expected a value from {valid_units!r}"
+    if unit not in VALID_OFFSET_UNITS:
+        message = (
+            f"invalid choice {unit!r}; expected a value from {VALID_OFFSET_UNITS!r}"
+        )
         raise ValueError(message)
 
     ref_dt = parse(reference)
@@ -198,17 +197,10 @@ def count(reference: DateTimeLike, value: int, unit: str) -> Iterator[dt.datetim
     if not isinstance(value, int):
         raise TypeError(f"unsupported type {type(value).__name__!r}; expected int")
 
-    valid_units = {
-        "weeks",
-        "days",
-        "hours",
-        "minutes",
-        "seconds",
-        "microseconds",
-        "milliseconds",
-    }
-    if unit not in valid_units:
-        message = f"invalid choice {unit!r}; expected a value from {valid_units!r}"
+    if unit not in VALID_OFFSET_UNITS:
+        message = (
+            f"invalid choice {unit!r}; expected a value from {VALID_OFFSET_UNITS!r}"
+        )
         raise ValueError(message)
 
     delta = dt.timedelta(**{unit: value})
@@ -226,6 +218,11 @@ def range(
     unit: str,
 ) -> Iterator[dt.datetime]:
     """Return an iterator of datetimes from start to end at fixed unit steps."""
+    if isinstance(step, bool) or not isinstance(step, int):
+        raise TypeError(f"unsupported type {type(step).__name__!r}; expected int")
+    if step <= 0:
+        raise ValueError("range step must be greater than zero")
+
     start_dt = parse(start)
     end_dt = parse(end)
     if start_dt > end_dt:
@@ -233,6 +230,8 @@ def range(
 
     gen = count(start_dt, step, unit)
     for current in gen:
+        if current > end_dt:
+            break
         yield current
-        if current >= end_dt:
+        if current == end_dt:
             break

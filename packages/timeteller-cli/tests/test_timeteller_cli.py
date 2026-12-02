@@ -1,8 +1,10 @@
+import datetime as dt
 from importlib import metadata
 from types import ModuleType
 
 import pytest
 import timeteller
+import timeteller_cli.cli as cli
 from timeteller_cli.cli import app
 from typer.testing import CliRunner
 
@@ -76,3 +78,42 @@ def test_offset_rejects_invalid_values(value: str, expected_message: str):
 
     assert result.exit_code == 2
     assert expected_message in result.output
+
+
+def test_datesub_command_accepts_valid_unit():
+    result = CliRunner().invoke(
+        app,
+        ["datesub", "2024-01-01", "2024-01-03", "--unit", "days"],
+    )
+    assert result.exit_code == 0
+    assert "2" in result.stdout
+
+
+def test_datesub_command_rejects_injection_unit():
+    result = CliRunner().invoke(
+        app,
+        ["datesub", "2024-01-01", "2024-01-03", "--unit", "days'; SELECT 1"],
+    )
+    assert result.exit_code == 2
+    assert "invalid choice" in result.output
+
+
+def test_duration_command_with_explicit_midnight_datetime():
+    result = CliRunner().invoke(
+        app,
+        ["duration", "2024-01-01T00:00:00", "2024-01-01T12:00:00"],
+    )
+    assert result.exit_code == 0
+    assert "12h" in result.stdout
+
+
+def test_parse_cli_datetime_preserves_midnight_type_intent():
+    parsed, is_date_fmt = cli.parse_cli_datetime("2024-01-01T00:00:00")
+    assert parsed.hour == 0
+    assert is_date_fmt is False
+
+
+def test_parse_cli_date_uses_date_intent():
+    parsed, is_date_fmt = cli.parse_cli_datetime("2024-01-01")
+    assert parsed == dt.datetime(2024, 1, 1)
+    assert is_date_fmt is True
