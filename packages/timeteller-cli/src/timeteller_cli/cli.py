@@ -25,6 +25,15 @@ def default_end(is_date_fmt: bool) -> dt.date | dt.datetime:
     return dt.date.today() if is_date_fmt else dt.datetime.now()
 
 
+def _create_table() -> Table:
+    gray = "#666666"
+    table = Table(header_style=gray, style=gray)
+    table.add_column("", justify="left", style="#FFB270", no_wrap=True)
+    table.add_column("value", justify="right", style="#FFEC71", no_wrap=True)
+    table.add_column("comment", justify="right", style=gray, no_wrap=True)
+    return table
+
+
 @app.callback(invoke_without_command=True)
 def main(
     version: Annotated[
@@ -60,11 +69,7 @@ def duration(
 
     d = tt.plus.Duration(start_dt, end_dt)
 
-    gray = "#666666"
-    table = Table(header_style=gray, style=gray)
-    table.add_column("", justify="left", style="#FFB270", no_wrap=True)
-    table.add_column("value", justify="right", style="#FFEC71", no_wrap=True)
-    table.add_column("comment", justify="right", style=gray, no_wrap=True)
+    table = _create_table()
 
     table.add_row("start", tt.core.isoformat(d.start_dt), d.start_dt.strftime("%A"))
     if end is None:
@@ -109,11 +114,7 @@ def datesub(
     except ValueError as exc:
         raise typer.BadParameter(str(exc), param_hint="--unit") from exc
 
-    gray = "#666666"
-    table = Table(header_style=gray, style=gray)
-    table.add_column("", justify="left", style="#FFB270", no_wrap=True)
-    table.add_column("value", justify="right", style="#FFEC71", no_wrap=True)
-    table.add_column("comment", justify="right", style=gray, no_wrap=True)
+    table = _create_table()
 
     table.add_row("start", tt.core.isoformat(start_dt), start_dt.strftime("%A"))
     if end is None:
@@ -161,11 +162,7 @@ def offset(
 
     offset_dt = tt.plus.offset(ref_dt, offset_value, unit)
 
-    gray = "#666666"
-    table = Table(header_style=gray, style=gray)
-    table.add_column("", justify="left", style="#FFB270", no_wrap=True)
-    table.add_column("value", justify="right", style="#FFEC71", no_wrap=True)
-    table.add_column("comment", justify="right", style=gray, no_wrap=True)
+    table = _create_table()
 
     table.add_row("reference", tt.core.isoformat(ref_dt), ref_dt.strftime("%A"))
     table.add_row("offset", tt.core.isoformat(offset_dt), offset_dt.strftime("%A"))
