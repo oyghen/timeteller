@@ -29,6 +29,9 @@ jobs:
       - name: Ruff format (style)
         run: uv run --no-sync ruff format --check --diff
 
+      - name: Ty (type check)
+        run: uv run --no-sync ty check
+
   test:
     name: Run tests
     runs-on: ${{ matrix.os }}
