@@ -13,3 +13,10 @@ repos:
         entry: uv run ruff format
         language: system
         types: [python]
+
+      - id: ty
+        name: Type check Python code with ty
+        entry: uv run ty check
+        language: system
+        types: [python]
+        pass_filenames: false

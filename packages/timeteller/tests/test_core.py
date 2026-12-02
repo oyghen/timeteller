@@ -90,7 +90,7 @@ class TestDateTimeParsing:
             ),
         ],
     )
-    def test_tzinfo(self, value: tt.core.DateTimeLike, expected: dt.datetime):
+    def test_tzinfo(self, value: str, expected: dt.datetime):
         result = tt.core.parse(value)
         expected_tzname = (
             "UTC"
@@ -110,7 +110,7 @@ class TestDateTimeParsing:
     )
     def test_tzinfo__cet(
         self,
-        value_cet: tt.core.DateTimeLike,
+        value_cet: str,
         value_dt: dt.datetime,
     ):
         try:

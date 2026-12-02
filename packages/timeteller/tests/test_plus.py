@@ -63,7 +63,7 @@ class TestDuration:
 
         # adding a new attribute should fail
         with pytest.raises(TypeError):
-            inst.new_attr = 10
+            inst.new_attr = 10  # type: ignore
 
         # dataclass with slots should not expose __dict__
         assert not hasattr(inst, "__dict__")
@@ -498,16 +498,16 @@ class TestStopwatch:
         assert sw.label == "immutability test"
 
         with pytest.raises(AttributeError):
-            sw.label = "new_label"
+            sw.label = "new_label"  # type: ignore
 
         with pytest.raises(AttributeError):
-            sw.start_dt = dt.datetime.now()
+            sw.start_dt = dt.datetime.now()  # type: ignore
 
         with pytest.raises(AttributeError):
-            sw.end_dt = dt.datetime.now()
+            sw.end_dt = dt.datetime.now()  # type: ignore
 
         with pytest.raises(AttributeError):
-            sw.duration = dt.timedelta(days=42)
+            sw.duration = dt.timedelta(days=42)  # type: ignore
 
     def test_context_manager(self):
         with tt.plus.Stopwatch() as sw:
@@ -619,10 +619,10 @@ class TestDateSub:
     )
     def test_datesub__year(self, get_ref_date, start: str, end: str, expected: int):
         for cast_func in self.cast_funcs():
-            start = cast_func(get_ref_date(start))
-            end = cast_func(get_ref_date(end))
+            resolved_start = cast_func(get_ref_date(start))
+            resolved_end = cast_func(get_ref_date(end))
             for part in ("year", "years", "y", "yr", "yrs"):
-                result = tt.plus.datesub(part, start, end)
+                result = tt.plus.datesub(part, resolved_start, resolved_end)
                 assert result == expected
 
     @pytest.mark.parametrize(
@@ -680,10 +680,10 @@ class TestDateSub:
     )
     def test_datesub__month(self, get_ref_date, start: str, end: str, expected: int):
         for cast_func in self.cast_funcs():
-            start = cast_func(get_ref_date(start))
-            end = cast_func(get_ref_date(end))
+            resolved_start = cast_func(get_ref_date(start))
+            resolved_end = cast_func(get_ref_date(end))
             for part in ("month", "months", "mon", "mons"):
-                result = tt.plus.datesub(part, start, end)
+                result = tt.plus.datesub(part, resolved_start, resolved_end)
                 assert result == expected
 
     @pytest.mark.parametrize(
@@ -741,14 +741,14 @@ class TestDateSub:
     )
     def test_datesub__day(self, get_ref_date, start: str, end: str, expected: int):
         for cast_func in self.cast_funcs():
-            start = cast_func(get_ref_date(start))
-            end = cast_func(get_ref_date(end))
+            resolved_start = cast_func(get_ref_date(start))
+            resolved_end = cast_func(get_ref_date(end))
             for part in ("day", "days", "d", "dayofmonth"):
-                result = tt.plus.datesub(part, start, end)
+                result = tt.plus.datesub(part, resolved_start, resolved_end)
                 assert result == expected
 
     @staticmethod
-    def cast_funcs() -> tuple[Callable[[str], str | dt.date | dt.datetime]]:
+    def cast_funcs() -> tuple[Callable[[str], str | dt.date | dt.datetime], ...]:
         return (
             tt.plus.parse,
             lambda x: x,
@@ -944,7 +944,7 @@ class TestOffset:
         with pytest.raises(
             TypeError, match="unsupported type .*; expected int or float"
         ):
-            tt.plus.offset("2020-01-15", value, "days")
+            tt.plus.offset("2020-01-15", value, "days")  # type: ignore
 
     @pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
     def test_non_finite_offset_value(self, value: float):

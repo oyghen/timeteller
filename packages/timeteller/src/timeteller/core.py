@@ -138,7 +138,9 @@ def now(timezone: str | dt.tzinfo | None = None) -> dt.datetime:
         raise LookupError("no timezone names available") from exc
 
 
-def timestamp(timezone: str | None = None, /, fmt: str | None = None) -> str:
+def timestamp(
+    timezone: str | dt.tzinfo | None = None, /, fmt: str | None = None
+) -> str:
     """Return a timestamp string with timezone info for the specified or local zone."""
     current = now(timezone)
     return current.isoformat() if fmt is None else current.strftime(fmt)

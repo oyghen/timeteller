@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Annotated, Any
 
 import purekit as pk  # type: ignore
-import typer  # type: ignore
+import typer
 
 LIB_NAME = "timeteller"
 CLI_NAME = "timeteller-cli"

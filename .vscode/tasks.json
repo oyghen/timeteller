@@ -17,7 +17,7 @@
             "problemMatcher": []
         },
         {
-            "label": "Run All Pre-Commit Checks",
+            "label": "Run Pre-Commit Checks",
             "type": "process",
             "command": "uv",
             "args": [
@@ -51,7 +51,7 @@
             "label": "Run Code Quality Checks",
             "dependsOn": [
                 "Install Workspace Dependencies",
-                "Run All Pre-Commit Checks",
+                "Run Pre-Commit Checks",
                 "Run Pytest"
             ],
             "dependsOrder": "sequence",
