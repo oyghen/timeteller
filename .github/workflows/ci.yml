@@ -21,7 +21,7 @@ jobs:
         run: uv python install
 
       - name: Sync workspace
-        run: uv sync --dev --locked
+        run: uv sync --dev --locked --all-packages --all-extras
 
       - name: Ruff check (lint)
         run: uv run --no-sync ruff check
